@@ -113,6 +113,13 @@ macro_rules! loaded_fields {
 }
 
 loaded_fields!(
+    interface_skin,
+    show_net_stats,
+    conversations_own_windows,
+    toast_im,
+    toast_group_im,
+    toast_friends_online,
+    friends_online_in_chat,
     chat_style,
     classic_name_tags,
     lookat.style,
@@ -1306,7 +1313,12 @@ mod tests {
     #[test]
     fn a_load_takes_back_every_preference_it_wrote() {
         let skin = Layout::default();
-        for (from, to) in [(Preset::Light, Preset::Legacy), (Preset::Legacy, Preset::Light)] {
+        for (from, to) in [
+            (Preset::Light, Preset::Legacy),
+            (Preset::Legacy, Preset::Light),
+            (Preset::Light, Preset::PhoenixClassic),
+            (Preset::PhoenixClassic, Preset::Light),
+        ] {
             let mut settings = Settings::default();
             from.apply(&mut settings, &skin);
             let was = settings.clone();

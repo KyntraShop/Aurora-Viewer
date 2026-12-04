@@ -1735,6 +1735,8 @@ pub struct Settings {
     /// colours of the interface (`crate::interface_colors`), each the
     /// skin's by default.
     pub interface_colors: crate::interface_colors::InterfaceColors,
+    /// Built-in skin, independent of the editable interface layout.
+    pub interface_skin: crate::ui::skin::Choice,
     /// Firestorm's camera and movement windows (floater_camera.xml,
     /// floater_moveview.xml) instead of `ui/controls.rs`.
     pub classic_controls: bool,
@@ -3123,6 +3125,7 @@ impl Default for Settings {
             high_contrast: false,
             disable_glass: false,
             interface_colors: Default::default(),
+            interface_skin: Default::default(),
             classic_controls: false,
             compact_controls: false,
             compact_movement_controls: false,

@@ -17224,3 +17224,6 @@ ao-tile-swimming = Swimming
 ao-tile-water-walk = Walk on water
 toolbar-item-source = Inventory item: { $name }
 toolbar-item-restricted = Only a landmark or an environment you hold with full permissions (copy, modify, transfer) can become a button.
+
+toolbar-preset-phoenix-classic = Phoenix Classic
+skin-aurora = Aurora

@@ -76,7 +76,7 @@ impl Selection {
     pub fn builtin(preset: Preset, layout: &Layout) -> Self {
         Self {
             source: Source::Builtin(preset),
-            baseline: profile::snapshot(&preset.layout(layout), layout, preset != Preset::Legacy),
+            baseline: profile::snapshot(&preset.layout(layout), layout, !preset.classic()),
             revision: 0,
         }
     }

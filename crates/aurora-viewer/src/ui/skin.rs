@@ -13,6 +13,24 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
+/// Built-in appearance, kept independently of edits to the toolbar layout.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Choice {
+    #[default]
+    Aurora,
+    PhoenixClassic,
+}
+
+impl Choice {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Aurora => "aurora",
+            Self::PhoenixClassic => "phoenix-classic",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ToolButton {
     /// Icon file name without extension.
@@ -147,6 +165,19 @@ fn read_json<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> T {
 
 impl Skin {
     pub fn load(ctx: &egui::Context, name: &str, font_scale: f32) -> Skin {
+        if name == Choice::PhoenixClassic.name() {
+            let theme = crate::theme::phoenix::theme();
+            theme.apply(ctx, font_scale);
+            return Skin {
+                name: name.into(),
+                dir: None,
+                theme,
+                layout: Layout::default(),
+                icons: Icons::load(ctx, None),
+                stamp: None,
+                last_check: Instant::now(),
+            };
+        }
         let dir = skin_dirs(name).into_iter().find(|d| d.is_dir());
         // First run: write the default skin as an editable template.
         let dir = dir.or_else(|| {

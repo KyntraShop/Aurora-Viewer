@@ -662,7 +662,7 @@ impl State {
             .enumerate()
             .map(|(index, name)| {
                 let preset = Preset::ALL[index % Preset::ALL.len()];
-                let text = profile::write(&preset.layout(&layout), &layout, preset != Preset::Legacy).expect("interface");
+                let text = profile::write(&preset.layout(&layout), &layout, !preset.classic()).expect("interface");
                 self.library.put(None, name, text).0
             })
             .collect()
@@ -794,7 +794,7 @@ mod tests {
 
     fn interface(preset: Preset) -> String {
         let layout = Layout::default();
-        profile::write(&preset.layout(&layout), &layout, preset != Preset::Legacy).expect("interface")
+        profile::write(&preset.layout(&layout), &layout, !preset.classic()).expect("interface")
     }
 
     fn card(text: &str) -> Vec<u8> {

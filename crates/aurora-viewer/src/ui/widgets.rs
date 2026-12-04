@@ -1244,6 +1244,11 @@ impl<'a> Floater<'a> {
             Color32::from_rgba_unmultiplied(tint.r(), tint.g(), tint.b(), glass_palette.panel_alpha),
             opacity,
         );
+        let phoenix_backdrop = !self.bar_glass
+            && !self.headless
+            && glass_palette.panel_alpha == u8::MAX
+            && opacity >= 1.0
+            && crate::theme::phoenix::has_floater_backdrop(ctx, tint);
         let border = if self.bar_glass {
             workspace::island_border(p)
         } else {
@@ -1692,7 +1697,7 @@ impl<'a> Floater<'a> {
                     .response
             } else if framed_header.is_some() {
                 egui::Frame::new()
-                    .fill(p.bar)
+                    .fill(if phoenix_backdrop { Color32::TRANSPARENT } else { p.bar })
                     .inner_margin(egui::Margin {
                         left: 12,
                         right: 12,
@@ -1834,14 +1839,18 @@ impl<'a> Floater<'a> {
             if let Some((painter, slot)) = glass_slot {
                 let radius = f32::from(ctx.global_style().visuals.window_corner_radius.nw);
                 super::surface_opacity::fade_after(ctx, painter.layer_id(), slot, p, opacity);
-                workspace::finish_glass_faded(
-                    &painter.with_clip_rect(response.response.rect),
-                    slot,
-                    response.response.rect,
-                    &glass_palette,
-                    radius,
-                    opacity,
-                );
+                let rect = response.response.rect;
+                if phoenix_backdrop {
+                    if let Some(shape) = crate::theme::phoenix::floater_backdrop(ctx, rect) {
+                        // The content painter clips inside the margins. The
+                        // backdrop also covers those margins and the border.
+                        let mut painter = painter;
+                        painter.set_clip_rect(rect.intersect(room));
+                        painter.set(slot, shape);
+                    }
+                } else {
+                    workspace::finish_glass_faded(&painter.with_clip_rect(rect), slot, rect, &glass_palette, radius, opacity);
+                }
             }
             if !minimized {
                 ctx.data_mut(|d| d.insert_persisted(expanded_id, response.response.rect.size()));
@@ -4315,7 +4324,11 @@ pub fn default_button_sized(ui: &mut egui::Ui, p: &Palette, label: &str, size: V
             ui.visuals_mut().widgets.inactive = active;
             ui.visuals_mut().widgets.hovered = active;
         }
-        let ink = if hint { p.on_accent } else { p.ink };
+        let ink = if hint && !crate::theme::phoenix::enabled(ui.ctx()) {
+            p.on_accent
+        } else {
+            p.ink
+        };
         let mut response = text_button(ui, ink, label, Some(size)).on_hover_text(label);
         // Keep the modal's opening-Enter guard when its default gains focus:
         // egui otherwise turns held-key repeats into focused-button clicks.
@@ -4346,8 +4359,13 @@ fn text_button(ui: &mut egui::Ui, ink: Color32, label: &str, size: Option<Vec2>)
     // Keep the button in the parent's layout so wrapped toolbars can break
     // before it. A child UI would wrap internally and enlarge narrow windows.
     // The theme gives every button its plain filled face.
-    let button = egui::Button::new(RichText::new(label).font(control_font(ui, 12.0)).color(ink));
-    match size {
+    let phoenix = crate::theme::phoenix::enabled(ui.ctx());
+    let background = phoenix.then(|| ui.painter().add(egui::Shape::Noop));
+    let mut button = egui::Button::new(RichText::new(label).font(control_font(ui, 12.0)).color(ink));
+    if phoenix {
+        button = button.fill(Color32::TRANSPARENT).stroke(Stroke::NONE);
+    }
+    let response = match size {
         Some(size) => ui.add_sized(size, button.truncate()),
         None => {
             let height = if ui.style().override_font_id.is_some() {
@@ -4357,7 +4375,14 @@ fn text_button(ui: &mut egui::Ui, ink: Color32, label: &str, size: Option<Vec2>)
             };
             ui.add(button.min_size(Vec2::new(0.0, height)))
         }
+    };
+    if let Some(slot) = background
+        && let Some(shape) =
+            crate::theme::phoenix::button(ui.ctx(), response.rect, response.is_pointer_button_down_on(), response.enabled())
+    {
+        ui.painter().set(slot, shape);
     }
+    response
 }
 
 /// Signed height adjustment: keep egui's pointer/keyboard behaviour, with a
@@ -4741,7 +4766,11 @@ fn action_button_inner(
     };
     let fade = if enabled { 1.0 } else { 0.45 };
     let radius = ui.visuals().widgets.inactive.corner_radius;
-    ui.painter().rect_filled(rect, radius, fill.gamma_multiply(fade));
+    if let Some(shape) = crate::theme::phoenix::button(ui.ctx(), rect, resp.is_pointer_button_down_on(), enabled) {
+        ui.painter().add(shape);
+    } else {
+        ui.painter().rect_filled(rect, radius, fill.gamma_multiply(fade));
+    }
     // high contrast: the dark faces get the buttons' light border, white
     // when hovered (the accent's and the states' faces stand out already)
     if p.high_contrast && matches!(kind, ActionKind::Flat | ActionKind::FlatDanger | ActionKind::SoftDanger) {
@@ -4749,7 +4778,7 @@ fn action_button_inner(
         ui.painter()
             .rect_stroke(rect, radius, Stroke::new(1.0, edge.gamma_multiply(fade)), egui::StrokeKind::Inside);
     }
-    let ink = ink.gamma_multiply(fade);
+    let ink = if crate::theme::phoenix::enabled(ui.ctx()) { p.ink } else { ink }.gamma_multiply(fade);
     let galley = if elided {
         elided_galley(ui, RichText::new(label).font(font).color(ink), text_w)
     } else {

@@ -1,0 +1,253 @@
+{
+  "format": "aurora-toolbar-interface",
+  "version": 2,
+  "base": "legacy",
+  "toolbar": {
+    "buttons": [
+      {
+        "icon": "message-filled",
+        "command": "bar_chat",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_Chat_Icon",
+        "command": "conversations",
+        "tooltip": ""
+      },
+      {
+        "command": "fly",
+        "icon": "plane-tilt-filled",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_People_Icon",
+        "command": "people",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_Snapshot_Icon",
+        "command": "snapshot",
+        "tooltip": ""
+      },
+      {
+        "command": "build",
+        "icon": "cube-filled",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_Search_Icon",
+        "command": "search",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_MiniMap_Icon",
+        "command": "minimap",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_Map_Icon",
+        "command": "worldmap",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_Inventory_Icon",
+        "command": "inventory",
+        "tooltip": ""
+      },
+      {
+        "icon": "Command_Speak_Icon",
+        "command": "speak",
+        "tooltip": ""
+      },
+      {
+        "icon": "radio",
+        "command": "bar_music",
+        "tooltip": ""
+      },
+      {
+        "icon": "brand-youtube-filled",
+        "command": "bar_media",
+        "tooltip": ""
+      },
+      {
+        "icon": "volume",
+        "command": "bar_volume",
+        "tooltip": ""
+      },
+      {
+        "command": "ao",
+        "icon": "AO",
+        "tooltip": ""
+      },
+      {
+        "command": "quickprefs",
+        "icon": "adjustments-filled",
+        "tooltip": ""
+      }
+    ],
+    "locked": false,
+    "vr_button_migrated": true,
+    "director_button_migrated": true,
+    "import_bar_filled": true,
+    "import_shortcut_given": true,
+    "left": [],
+    "bottom_style": {
+      "mode": "text_only",
+      "align": "start",
+      "sizing": "fill"
+    },
+    "left_style": {
+      "mode": "icons_only",
+      "align": "center",
+      "sizing": "fixed"
+    },
+    "right_style": {
+      "mode": "icons_only",
+      "align": "center",
+      "sizing": "fixed"
+    },
+    "top": [
+      {
+        "icon": "wolf",
+        "command": "aurora_menu",
+        "tooltip": ""
+      },
+      {
+        "icon": "bug-filled",
+        "command": "report_bug",
+        "tooltip": ""
+      },
+      {
+        "icon": "layout-grid-filled",
+        "command": "drawer:interfaces",
+        "tooltip": ""
+      },
+      {
+        "icon": "map-pin-filled",
+        "command": "bar_navigation",
+        "tooltip": ""
+      },
+      {
+        "icon": "user-filled",
+        "command": "bar_status",
+        "tooltip": ""
+      },
+      {
+        "icon": "coin-filled",
+        "command": "bar_balance",
+        "tooltip": ""
+      },
+      {
+        "icon": "clock-filled",
+        "command": "bar_clock",
+        "tooltip": ""
+      },
+      {
+        "icon": "antenna-bars-5",
+        "command": "bar_ping",
+        "tooltip": ""
+      },
+      {
+        "icon": "gauge-filled",
+        "command": "bar_fps",
+        "tooltip": ""
+      },
+      {
+        "icon": "arrows-down-up",
+        "command": "bar_network",
+        "tooltip": ""
+      },
+      {
+        "icon": "bell-filled",
+        "command": "bar_notifications",
+        "tooltip": ""
+      }
+    ],
+    "top_style": {
+      "mode": "icons_only",
+      "align": "start",
+      "sizing": "fixed"
+    },
+    "block_styles": {},
+    "appearance": {},
+    "drawers": {
+      "drawer:import_bar": {
+        "buttons": [
+          {
+            "icon": "photo-filled",
+            "command": "import_texture",
+            "tooltip": ""
+          },
+          {
+            "icon": "run",
+            "command": "import_animation",
+            "tooltip": ""
+          },
+          {
+            "icon": "file-music-filled",
+            "command": "import_sound",
+            "tooltip": ""
+          },
+          {
+            "icon": "droplet-filled",
+            "command": "import_material",
+            "tooltip": ""
+          },
+          {
+            "icon": "cube-3d-sphere",
+            "command": "import_mesh",
+            "tooltip": ""
+          },
+          {
+            "icon": "separator-vertical",
+            "command": "divider:import-bar-files",
+            "tooltip": ""
+          },
+          {
+            "icon": "adjustments-filled",
+            "command": "import_advanced",
+            "tooltip": ""
+          },
+          {
+            "icon": "eye-filled",
+            "command": "import_local",
+            "tooltip": ""
+          },
+          {
+            "icon": "settings-filled",
+            "command": "import_settings",
+            "tooltip": ""
+          }
+        ],
+        "mode": "icons_only",
+        "closes": true,
+        "floating": {
+          "name": "",
+          "icon": "file-upload-filled",
+          "vertical": false,
+          "shown": false
+        }
+      },
+      "drawer:interfaces": {
+        "buttons": [],
+        "mode": "icons_with_text",
+        "closes": true
+      }
+    },
+    "shortcuts": {
+      "drawer:import_bar": {
+        "input": {
+          "Key": "KeyU"
+        },
+        "ctrl": true,
+        "shift": false,
+        "alt": false
+      }
+    },
+    "menu_layout": {},
+    "address_visible": null,
+    "composed": true,
+    "chat_composed": true,
+    "right": []
+  }
+}

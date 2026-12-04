@@ -1040,3 +1040,15 @@ on the Hemisphere" by Holger Dammertz
 Creative Commons Attribution 3.0
 (<https://creativecommons.org/licenses/by/3.0/>). Changed: translated to
 WGSL, with an adapted interface.
+
+## Phoenix Classic interface artwork
+
+The unchanged files in `crates/aurora-viewer/assets/phoenix-classic/` come from
+Firestorm's `indra/newview/skins/vintage/textures/`: `widgets/PushButton_Off.png`,
+`widgets/PushButton_Selected.png`, `widgets/PushButton_Disabled.png` and
+`windows/floater_background_header.tga`. These files and the skin's XML carry
+no individual copyright notice. They are distributed in the Firestorm sources
+under its `LICENSE` (LGPL 2.1), and here under GPL-3.0-or-later as described above.
+Firestorm changes: Copyright (C) The Phoenix Firestorm Project, Inc.
+`theme/phoenix.rs` follows the Vintage colours and texture stretch regions;
+`ui/toolbar/presets.rs` follows `settings_phoenix.xml` and Vintage's toolbar.

@@ -6870,7 +6870,7 @@ frame 300 with "Previous interface" shown, even with no bars kept.
 `AURORA_DEMO_TOOLBAR=defaults` shows the restored layout without an SLURL toggle,
 with one information block, a separate media/music/volume block, and the
 notification bell alone in the rightmost block. The chat block starts at the left.
-`preset-light|preset-old-school|preset-photographer|preset-legacy` use the four
+`preset-light|preset-old-school|preset-photographer|preset-legacy|preset-phoenix-classic` use the five
 built-in interfaces, the saved layouts of `crates/aurora-viewer/assets/toolbar/`
 (`aurora.json`, `aurora-old-school.json`, `aurora-photographer.json`,
 `legacy.json`, in the interface notecard format). `preset-light` is the stable
@@ -17592,3 +17592,10 @@ divider to reset it. Shrinking the window fits both panes without discarding
 the preferred queue width.
 The human checks the same document in the online PBR importer and confirms
 the ordinary price/permission dialog before uploading.
+
+Phoenix Classic: `AURORA_DEMO_TOOLBAR=preset-phoenix-classic` loads the Phoenix
+interface and built-in skin for that offline launch. Check the grey windows,
+blue textured buttons and title bars, light input fields with dark text,
+text-only toolbar and classic conversations/inventory. Switch to Aurora and
+back; test disabled/pressed buttons, high contrast, interface undo and restart.
+Compare against Firestorm in Phoenix mode (Vintage / Classic).

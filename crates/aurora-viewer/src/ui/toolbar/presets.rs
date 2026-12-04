@@ -3,6 +3,10 @@
 //   newview/llviewermenufile.cpp
 //     Copyright (C) 2010, Linden Research, Inc.
 //     originally LGPL 2.1 only
+//   newview/app_settings/settings_phoenix.xml,
+//   newview/skins/vintage/xui/en/panel_toolbar_view.xml,
+//   newview/skins/vintage/toolbars.xml
+//     No copyright notice in these files; originally LGPL 2.1 (sources' LICENSE).
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -27,6 +31,7 @@ static OLD_SCHOOL: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_
 static PHOTOGRAPHER: LazyLock<ToolbarSettings> =
     LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/aurora-photographer.json")));
 static LEGACY: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/legacy.json")));
+static PHOENIX: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/phoenix-classic.json")));
 
 fn bundled(text: &str) -> ToolbarSettings {
     let mut toolbar = super::profile::read(text)
@@ -43,10 +48,15 @@ pub enum Preset {
     OldSchool,
     Photographer,
     Legacy,
+    PhoenixClassic,
 }
 
 impl Preset {
-    pub const ALL: [Self; 4] = [Self::Light, Self::OldSchool, Self::Photographer, Self::Legacy];
+    pub const ALL: [Self; 5] = [Self::Light, Self::OldSchool, Self::Photographer, Self::Legacy, Self::PhoenixClassic];
+
+    pub fn classic(self) -> bool {
+        matches!(self, Self::Legacy | Self::PhoenixClassic)
+    }
 
     pub fn label(self) -> &'static str {
         aurora_i18n::text(match self {
@@ -54,6 +64,7 @@ impl Preset {
             Self::OldSchool => "toolbar-preset-old-school",
             Self::Photographer => "toolbar-preset-photographer",
             Self::Legacy => "toolbar-preset-legacy",
+            Self::PhoenixClassic => "toolbar-preset-phoenix-classic",
         })
     }
 
@@ -65,6 +76,7 @@ impl Preset {
             Self::OldSchool => "old_school",
             Self::Photographer => "photographer",
             Self::Legacy => "legacy",
+            Self::PhoenixClassic => "phoenix_classic",
         }
     }
 
@@ -78,6 +90,7 @@ impl Preset {
             Self::OldSchool => "layout-align-bottom-filled",
             Self::Photographer => "camera-filled",
             Self::Legacy => "layout-grid-filled",
+            Self::PhoenixClassic => "layout-grid-filled",
         }
     }
 
@@ -88,26 +101,44 @@ impl Preset {
             Self::OldSchool => OLD_SCHOOL.clone(),
             Self::Photographer => PHOTOGRAPHER.clone(),
             Self::Legacy => LEGACY.clone(),
+            Self::PhoenixClassic => PHOENIX.clone(),
         }
     }
 
-    /// The interface lock never stops a change of interface (human request,
-    /// 2026-11-26): the new one keeps it (`keep_interface_choices`).
-    pub fn apply(self, settings: &mut Settings, skin: &Layout) -> bool {
+    pub(crate) fn apply_look(self, settings: &mut Settings) {
         crate::ui::options::set_look(
             settings,
-            if self == Self::Legacy {
+            if self.classic() {
                 crate::ui::options::Look::Legacy
             } else {
                 crate::ui::options::Look::Aurora
             },
         );
+        settings.chat_thumbnails = crate::settings::ChatThumbnails::TopRight;
+        settings.interface_skin = if self == Self::PhoenixClassic {
+            // Firestorm's settings_phoenix.xml: Vintage / Classic, no chiclets
+            // or message popups, friends' presence in the chat console.
+            settings.chat_thumbnails = crate::settings::ChatThumbnails::Off;
+            settings.show_net_stats = true;
+            settings.conversations_own_windows = false;
+            settings.toast_im = false;
+            settings.toast_group_im = false;
+            settings.toast_friends_online = false;
+            settings.friends_online_in_chat = true;
+            crate::ui::skin::Choice::PhoenixClassic
+        } else {
+            crate::ui::skin::Choice::Aurora
+        };
+    }
+
+    /// Keep the interface lock and global interface shortcuts when switching.
+    pub fn apply(self, settings: &mut Settings, skin: &Layout) -> bool {
+        self.apply_look(settings);
         let mut toolbar = self.layout(skin);
         toolbar.keep_interface_choices(settings.toolbar.as_ref());
         settings.toolbar = Some(toolbar);
         settings.toolbar_selection = Some(super::selection::Selection::builtin(self, skin));
         settings.show_bug_report = true;
-        settings.chat_thumbnails = crate::settings::ChatThumbnails::TopRight;
         true
     }
 }
@@ -131,6 +162,7 @@ pub fn demo_mode(mode: &str) -> Option<Preset> {
         "preset-old-school" => Some(Preset::OldSchool),
         "preset-photographer" => Some(Preset::Photographer),
         "preset-legacy" => Some(Preset::Legacy),
+        "preset-phoenix-classic" => Some(Preset::PhoenixClassic),
         _ => None,
     }
 }
@@ -147,6 +179,22 @@ mod tests {
     };
 
     #[test]
+    fn phoenix_skin_survives_restart_and_leaves_with_an_aurora_preset() {
+        let layout = Layout::default();
+        let mut settings = Settings::default();
+        Preset::PhoenixClassic.apply(&mut settings, &layout);
+        let saved = serde_json::to_string(&settings).expect("save settings");
+        let mut restored: Settings = serde_json::from_str(&saved).expect("load settings");
+        assert_eq!(restored.interface_skin, crate::ui::skin::Choice::PhoenixClassic);
+        assert_eq!(restored.chat_thumbnails, ChatThumbnails::Off);
+        assert!(!restored.toast_im && !restored.toast_group_im && !restored.toast_friends_online);
+        assert!(restored.friends_online_in_chat);
+        Preset::Light.apply(&mut restored, &layout);
+        assert_eq!(restored.interface_skin, crate::ui::skin::Choice::Aurora);
+        assert!(!restored.classic_bars);
+    }
+
+    #[test]
     fn presets_apply_the_shared_look_and_keep_non_interface_preferences() {
         for preset in Preset::ALL {
             assert!(crate::ui::icons::embedded(preset.icon()));
@@ -156,24 +204,27 @@ mod tests {
                 ..Default::default()
             };
             assert!(preset.apply(&mut settings, &Layout::default()));
-            assert_eq!(settings.classic_bars, preset == Preset::Legacy);
-            assert_eq!(settings.classic_inventory, preset == Preset::Legacy);
+            assert_eq!(settings.classic_bars, preset.classic());
+            assert_eq!(settings.classic_inventory, preset.classic());
             assert_eq!(
                 settings.chat_style,
-                if preset == Preset::Legacy {
-                    ChatStyle::Legacy
-                } else {
-                    ChatStyle::Aurora
-                }
+                if preset.classic() { ChatStyle::Legacy } else { ChatStyle::Aurora }
             );
             assert_eq!(settings.draw_distance, 222.0);
             assert_eq!(settings.language, "ja");
-            assert_eq!(settings.chat_thumbnails, ChatThumbnails::TopRight);
+            assert_eq!(
+                settings.chat_thumbnails,
+                if preset == Preset::PhoenixClassic {
+                    ChatThumbnails::Off
+                } else {
+                    ChatThumbnails::TopRight
+                }
+            );
             let toolbar = settings.toolbar.as_ref().expect("preset layout");
             // every interface reaches the others through its Interfaces block
             assert!(toolbar.drawers.contains_key(drawers::INTERFACES), "{preset:?}");
             assert!(toolbar.placed(drawers::INTERFACES, &Layout::default()), "{preset:?}");
-            if preset == Preset::Legacy {
+            if preset.classic() {
                 let top: Vec<_> = toolbar.top.iter().map(|button| button.command.as_str()).collect();
                 assert_eq!(
                     top[..3],
@@ -251,11 +302,12 @@ mod tests {
                 include_str!("../../../assets/toolbar/aurora-photographer.json"),
             ),
             (Preset::Legacy, include_str!("../../../assets/toolbar/legacy.json")),
+            (Preset::PhoenixClassic, include_str!("../../../assets/toolbar/phoenix-classic.json")),
         ];
         assert_eq!(files.map(|(preset, _)| preset), Preset::ALL);
         for (preset, text) in files {
             let saved = profile::read(text).expect("a valid interface");
-            assert_eq!(saved.base, profile::Base::from_islands(preset != Preset::Legacy), "{preset:?}");
+            assert_eq!(saved.base, profile::Base::from_islands(!preset.classic()), "{preset:?}");
             assert!(saved.toolbar.hidden_interfaces.is_empty(), "{preset:?}");
             assert!(!saved.toolbar.locked, "{preset:?}");
             assert_eq!(preset.layout(&Layout::default()), bundled(text), "{preset:?}");

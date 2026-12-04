@@ -559,8 +559,13 @@ pub fn search_scroll_to_column(ui: &egui::Ui, scroll: egui::ScrollArea, column: 
 /// The face of a field of the redrawn windows and menus: the search box's,
 /// the SLURL of the place menu.
 pub fn field_frame(ui: &egui::Ui, p: &Palette) -> egui::Frame {
+    let fill = if crate::theme::phoenix::enabled(ui.ctx()) {
+        crate::theme::phoenix::INPUT_FACE
+    } else {
+        p.bar
+    };
     egui::Frame::new()
-        .fill(p.bar)
+        .fill(fill)
         .corner_radius(ui.visuals().widgets.inactive.corner_radius)
         .inner_margin(egui::Margin::symmetric(9, 4))
 }
@@ -592,7 +597,12 @@ fn icon_field_inner(ui: &mut egui::Ui, p: &Palette, icon: &str, text: &mut Strin
             // left to right even in a row laid out from the right
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 7.0;
-                super::glyph(ui, icon, p.muted, 13.0);
+                let icon_ink = if crate::theme::phoenix::enabled(ui.ctx()) {
+                    crate::theme::phoenix::INPUT_INK
+                } else {
+                    p.muted
+                };
+                super::glyph(ui, icon, icon_ink, 13.0);
                 let mut centre = super::field_text_margin(ui.ctx(), &egui::TextStyle::Body.resolve(ui.style()));
                 if clear && !text.is_empty() {
                     centre.right += CLEAR_WIDTH;

@@ -1936,14 +1936,7 @@ fn apply_test_overrides(settings: &mut Settings) {
             .ok()
             .and_then(|mode| ui::toolbar::presets::demo_mode(&mode))
     {
-        ui::options::set_look(
-            settings,
-            if preset == ui::toolbar::presets::Preset::Legacy {
-                ui::options::Look::Legacy
-            } else {
-                ui::options::Look::Aurora
-            },
-        );
+        preset.apply_look(settings);
     }
     settings.volumetric_clouds = clouds_choice(
         std::env::var("AURORA_CLOUDS").ok().as_deref(),
@@ -2226,7 +2219,7 @@ impl App {
         crate::disable_glass::set(wanted_disable_glass(&settings));
         crate::interface_colors::set(wanted_interface_colors(&settings));
         ui::surface_opacity::set(wanted_opacity(&settings));
-        let skin = Skin::load(&egui_ctx, "aurora", text_scale(&settings));
+        let skin = Skin::load(&egui_ctx, settings.interface_skin.name(), text_scale(&settings));
         apply_chat_text_scale(&egui_ctx, &settings);
         crate::crash::update(&skin.theme, &settings);
         let palette = skin.theme.palette();
@@ -14999,6 +14992,11 @@ impl App {
         crate::ui::aurora_bg::snow::update(&self.egui_ctx, self.settings.reduce_motion);
         self.demo_gains_tick(Instant::now());
         if actions.settings_changed || std::mem::take(&mut self.snapshots.settings_changed) {
+            if self.skin.name != self.settings.interface_skin.name() {
+                self.skin = Skin::load(&self.egui_ctx, self.settings.interface_skin.name(), text_scale(&self.settings));
+                self.palette = self.skin.theme.palette();
+                self.cursors.set_palette(&self.palette);
+            }
             crate::language_file::select(&self.settings.language, self.settings.custom_language);
             crate::crash::update(&self.skin.theme, &self.settings);
             self.net

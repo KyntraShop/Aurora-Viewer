@@ -32,9 +32,16 @@ pub fn page(cx: &mut Cx, tab: usize) {
         _ => {
             use aurora_i18n::tr;
             let p = cx.p;
-            interface_colors(cx);
-            opacity(cx);
             cx.group(tr!("extra-skin"), |cx| {
+                cx.combo(
+                    tr!("extra-skin"),
+                    "",
+                    &field!(interface_skin),
+                    &[
+                        (crate::ui::skin::Choice::Aurora, tr!("skin-aurora")),
+                        (crate::ui::skin::Choice::PhoenixClassic, tr!("toolbar-preset-phoenix-classic")),
+                    ],
+                );
                 cx.link(
                     tr!("ui-options-high-contrast"),
                     tr!("ui-options-high-contrast-skin"),
@@ -42,6 +49,9 @@ pub fn page(cx: &mut Cx, tab: usize) {
                     super::super::Page::Accessibility,
                     0,
                 );
+                if cx.s.interface_skin == crate::ui::skin::Choice::PhoenixClassic {
+                    return;
+                }
                 cx.note(tr!("ui-options-customize-colors-icons-and-the-toolbar-in"));
                 cx.below().row(tr!("ui-options-skin-folder"), "", &Nothing, |ui, _| {
                     let dir = crate::settings::config_dir().join("skins").join("aurora");
@@ -56,6 +66,8 @@ pub fn page(cx: &mut Cx, tab: usize) {
                     false
                 });
             });
+            interface_colors(cx);
+            opacity(cx);
         }
     }
 }
@@ -145,7 +157,13 @@ fn opacity(cx: &mut Cx) {
 fn interface_colors(cx: &mut Cx) {
     use aurora_i18n::tr;
     let p = cx.p;
-    let skin = crate::interface_colors::skin().unwrap_or(p);
+    static PHOENIX_PALETTE: std::sync::LazyLock<crate::theme::Palette> =
+        std::sync::LazyLock::new(|| crate::theme::phoenix::theme().skin_palette());
+    let skin = if cx.s.interface_skin == crate::ui::skin::Choice::PhoenixClassic {
+        *PHOENIX_PALETTE
+    } else {
+        crate::interface_colors::skin().unwrap_or(p)
+    };
     let shown = crate::interface_colors::current();
     cx.group(tr!("ui-options-interface-colors"), |cx| {
         let high_contrast = crate::high_contrast::current();

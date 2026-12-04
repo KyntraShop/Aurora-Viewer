@@ -18,9 +18,12 @@
 use egui::{Color32, CornerRadius, Stroke, Visuals};
 use serde::{Deserialize, Serialize};
 
+pub(crate) mod phoenix;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Theme {
+    pub phoenix_classic: bool,
     pub violet: String,
     pub indigo: String,
     pub teal: String,
@@ -53,6 +56,7 @@ impl Default for Theme {
     /// the shared hierarchy documented in `docs/BRANDING.md`.
     fn default() -> Self {
         Theme {
+            phoenix_classic: false,
             violet: "#8B5CF6".into(),
             indigo: "#4F46E5".into(),
             teal: "#5EEAD4".into(),
@@ -223,7 +227,9 @@ impl Theme {
         let mut v = Visuals::dark();
         let br = CornerRadius::same(self.button_radius);
         let panel = Color32::from_rgba_unmultiplied(p.panel.r(), p.panel.g(), p.panel.b(), p.panel_alpha);
-        v.override_text_color = Some(p.ink);
+        let phoenix = self.phoenix_classic && !p.high_contrast;
+        // TextEdit gives the global override priority over its own style.
+        v.override_text_color = (!phoenix).then_some(p.ink);
         v.hyperlink_color = p.teal;
         v.faint_bg_color = p.field;
         v.extreme_bg_color = p.field;
@@ -256,7 +262,7 @@ impl Theme {
         w.noninteractive.bg_fill = panel;
         w.noninteractive.weak_bg_fill = panel;
         w.noninteractive.bg_stroke = Stroke::new(1.0, p.raised);
-        w.noninteractive.fg_stroke = Stroke::new(1.0, p.muted);
+        w.noninteractive.fg_stroke = Stroke::new(1.0, if phoenix { p.ink } else { p.muted });
         w.noninteractive.corner_radius = br;
 
         // Buttons and combo boxes are plain filled faces (the human's
@@ -328,7 +334,8 @@ impl Theme {
         crate::ui::fonts::set_scale(ctx, self.font_scale.clamp(0.6, 2.0) * extra_font_scale.clamp(0.5, 2.0));
         ctx.set_theme(egui::ThemePreference::Dark);
         ctx.all_styles_mut(|s| *s = style.clone());
-        ctx.replace_widget_theme::<egui::widget_style::TextEditStyle>(FieldSize);
+        ctx.replace_widget_theme::<egui::widget_style::TextEditStyle>(FieldSize { phoenix });
+        phoenix::set(ctx, phoenix);
         // every interface context goes through here
         crate::ui::click_away_focus::install(ctx);
         crate::ui::keyboard_focus::install(ctx, &p);
@@ -351,7 +358,9 @@ pub fn apply_motion(ctx: &egui::Context, reduce: bool) {
 /// 0.36's, 4 × 2 points around their text (stroke included) and no minimum
 /// height, so no window grows. Their capitals sit in the middle
 /// (`widgets::field_text_margin`). The rest is egui's look.
-struct FieldSize;
+struct FieldSize {
+    phoenix: bool,
+}
 
 impl egui::theme::StyleProvider<egui::widget_style::TextEditStyle> for FieldSize {
     fn style(&mut self, args: &egui::widget_style::StyleArgs<'_>) -> egui::widget_style::TextEditStyle {
@@ -361,6 +370,9 @@ impl egui::theme::StyleProvider<egui::widget_style::TextEditStyle> for FieldSize
         frame.inner_margin =
             frame.inner_margin - egui::Margin::from(args.style.spacing.button_padding) + egui::Margin::symmetric(4, 2) + centre;
         field.atom_layout.min_size = egui::Vec2::ZERO;
+        if self.phoenix {
+            phoenix::field(&mut field, args);
+        }
         field
     }
 }

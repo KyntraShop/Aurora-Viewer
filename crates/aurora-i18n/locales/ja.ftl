@@ -17016,3 +17016,6 @@ ao-tile-swimming = 水泳
 ao-tile-water-walk = 水上歩行
 toolbar-item-source = インベントリのアイテム：{ $name }
 toolbar-item-restricted = ボタンにできるのは、すべての権限（コピー、修正、再販・譲渡）を持つランドマークまたは環境だけです。
+
+toolbar-preset-phoenix-classic = Phoenix クラシック
+skin-aurora = Aurora

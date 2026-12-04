@@ -3549,7 +3549,15 @@ pub(crate) fn tool_button(
     let ready = super::toolbar::ready(command) && usable;
     // `locked`: RLVa would refuse its action, greyed without a hover face
     let hovered = ready && !locked && resp.hovered();
-    if let Some(fill) = tool_fill(p, ready && active, hovered).or_else(|| look.editing.then(|| p.raised.gamma_multiply(0.55))) {
+    let classic_face = if look.mode == super::toolbar::ButtonMode::TextOnly {
+        crate::theme::phoenix::button(ui.ctx(), rect, active || resp.is_pointer_button_down_on(), ready && !locked)
+    } else {
+        None
+    };
+    let textured = classic_face.is_some();
+    if let Some(face) = classic_face {
+        painter.add(face);
+    } else if let Some(fill) = tool_fill(p, ready && active, hovered).or_else(|| look.editing.then(|| p.raised.gamma_multiply(0.55))) {
         painter.rect_filled(rect, radius, fill);
     }
     // the Conversations button's flash (`ButtonFlash`), the minimized bar's
@@ -3561,7 +3569,7 @@ pub(crate) fn tool_button(
         p.muted_dim.gamma_multiply(0.55)
     } else if locked {
         p.muted_dim
-    } else if active || hovered {
+    } else if textured || active || hovered {
         p.ink
     } else {
         p.muted

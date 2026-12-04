@@ -1,0 +1,6 @@
+Unchanged artwork from Firestorm, indra/newview/skins/vintage/textures/.
+PushButton_*.png: widgets/; floater_background_header.tga: windows/.
+No individual copyright notices in these files. Originally LGPL 2.1 under
+the Firestorm sources LICENSE; distributed here under GPL-3.0-or-later.
+Firestorm changes: Copyright (C) The Phoenix Firestorm Project, Inc.
+See the repository NOTICE.md and LICENSE.
