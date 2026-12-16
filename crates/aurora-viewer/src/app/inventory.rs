@@ -435,8 +435,10 @@ impl App {
             self.inventory_pane(selection.window()).begin_delete(request, selection);
         }
         self.inventory_ui.pending_refresh.clone_from(&change.refresh);
+        // a companion's plan makes several folders: none opens for a rename
+        let plan = self.inventory_bridge.plan_sending();
         let pane = self.inventory_pane(editor);
-        pane.created_selection = change.operations.iter().find_map(|op| {
+        pane.created_selection = change.operations.iter().filter(|_| !plan).find_map(|op| {
             if let aurora_net::inventory::operations::Operation::Folder { id, .. } = op {
                 Some(*id)
             } else {

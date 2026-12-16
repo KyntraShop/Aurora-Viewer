@@ -1,7 +1,9 @@
 //! Opt-in local inventory metadata for a companion application.
 
+mod plan;
+
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     io::Read,
     path::{Path, PathBuf},
     time::{Duration, Instant, SystemTime},
@@ -26,11 +28,21 @@ pub(super) struct Bridge {
     last: Option<(Uuid, u64, Instant)>,
     session: Option<(Uuid, Uuid)>,
     next_read: Option<Instant>,
-    reader: Option<crossbeam_channel::Receiver<Option<MoveRequest>>>,
+    reader: Option<crossbeam_channel::Receiver<Option<Incoming>>>,
     review: Option<MoveRequest>,
     approved: Option<MoveRequest>,
     in_flight: Option<(Uuid, MoveRequest)>,
     handled: HashSet<Uuid>,
+    /// A sorting plan as read, then waiting for the resident, then under way.
+    plan_request: Option<plan::Request>,
+    plan_review: Option<plan::Review>,
+    plan: Option<plan::Job>,
+}
+
+/// A request of the companion, read by the save worker.
+enum Incoming {
+    Move(MoveRequest),
+    Plan(plan::Request),
 }
 
 #[derive(Serialize)]
@@ -92,6 +104,9 @@ impl Bridge {
             approved: None,
             in_flight: None,
             handled: HashSet::new(),
+            plan_request: None,
+            plan_review: None,
+            plan: None,
         }
     }
 
@@ -105,6 +120,13 @@ impl Bridge {
         }
         if let Some((_, request)) = self.in_flight.take() {
             self.result(request, "unverified");
+        }
+        self.plan_request = None;
+        if let Some(review) = self.plan_review.take() {
+            self.plan_result(&plan::Report::refused(review.id(), plan::Status::Cancelled));
+        }
+        if let Some(job) = self.plan.take().filter(|job| !job.done()) {
+            self.plan_result(&job.report(plan::Status::Interrupted));
         }
         self.handled.clear();
         if let Some(path) = self.path.clone() {
@@ -166,20 +188,27 @@ impl Bridge {
         });
     }
 
+    /// A request waits for the resident, or a plan is under way.
+    fn busy(&self) -> bool {
+        self.review.is_some() || self.plan_request.is_some() || self.plan_review.is_some() || self.plan.is_some()
+    }
+
     fn poll_request(&mut self, session: Uuid) {
-        if self.review.is_some() || self.in_flight.is_some() {
+        if self.busy() || self.in_flight.is_some() {
             return;
         }
         if let Some(reader) = &self.reader {
             match reader.try_recv() {
-                Ok(candidate) => self.review = candidate.filter(|request| !self.handled.contains(&request.request_id)),
+                Ok(Some(Incoming::Move(request))) if !self.handled.contains(&request.request_id) => self.review = Some(request),
+                Ok(Some(Incoming::Plan(request))) if !self.handled.contains(&request.request_id) => self.plan_request = Some(request),
+                Ok(_) => {}
                 Err(crossbeam_channel::TryRecvError::Empty) => return,
                 Err(crossbeam_channel::TryRecvError::Disconnected) => {}
             }
             self.reader = None;
         }
         let now = Instant::now();
-        if self.review.is_some() || self.next_read.is_some_and(|next| next > now) {
+        if self.busy() || self.next_read.is_some_and(|next| next > now) {
             return;
         }
         let Some(directory) = self.path.as_deref().and_then(Path::parent).map(Path::to_path_buf) else {
@@ -195,22 +224,67 @@ impl Bridge {
     }
 
     fn result(&mut self, request: MoveRequest, status: &'static str) {
-        self.handled.insert(request.request_id);
-        if let Some(directory) = self.path.as_deref().and_then(Path::parent) {
-            let path = directory.join(format!("inventory-result-{}.json", request.request_id));
-            let result = MoveResult {
-                request_id: request.request_id,
-                status,
-            };
-            crate::saves::replace(path.clone(), move || {
-                if let Err(error) = serde_json::to_vec(&result)
-                    .map_err(std::io::Error::other)
-                    .and_then(|bytes| crate::atomic_file::publish(&path, &bytes))
-                {
-                    log::warn!("Could not publish inventory bridge move result: {}", error.kind());
-                }
-            });
+        let result = MoveResult {
+            request_id: request.request_id,
+            status,
+        };
+        self.write_result(request.request_id, &result);
+    }
+
+    fn plan_result(&mut self, report: &plan::Report) {
+        self.write_result(report.id(), report);
+    }
+
+    fn write_result(&mut self, request: Uuid, result: &impl Serialize) {
+        self.handled.insert(request);
+        let Some(directory) = self.path.as_deref().and_then(Path::parent) else {
+            return;
+        };
+        let path = result_path(directory, request);
+        let bytes = serde_json::to_vec(result);
+        crate::saves::replace(path.clone(), move || {
+            if let Err(error) = bytes
+                .map_err(std::io::Error::other)
+                .and_then(|bytes| crate::atomic_file::publish(&path, &bytes))
+            {
+                log::warn!("Could not publish inventory bridge result: {}", error.kind());
+            }
+        });
+    }
+
+    /// The state of the plan under way, for the companion.
+    fn report_plan(&mut self) {
+        if let Some(report) = self.plan.as_ref().map(plan::Job::current) {
+            self.plan_result(&report);
         }
+    }
+
+    fn answer_plan(&mut self, approved: bool) {
+        let Some(review) = self.plan_review.take() else { return };
+        if approved {
+            self.plan = Some(review.start());
+            self.report_plan();
+        } else {
+            self.plan_result(&plan::Report::refused(review.id(), plan::Status::Cancelled));
+        }
+    }
+
+    /// The change being handed to the edit path is the plan's.
+    pub(super) fn plan_sending(&self) -> bool {
+        self.plan.as_ref().is_some_and(plan::Job::sending)
+    }
+
+    pub(super) fn plan_owns(&self, request: Uuid) -> bool {
+        self.plan.as_ref().is_some_and(|job| job.owns(request))
+    }
+
+    /// The server answered a change of the plan: the folders made, or None
+    /// when it refused.
+    pub(super) fn finish_plan(&mut self, created: Option<&HashMap<Uuid, Uuid>>) {
+        if let Some(job) = &mut self.plan {
+            job.finish(created);
+        }
+        self.report_plan();
     }
 
     pub(super) fn finish(&mut self, request: Uuid, confirmed: bool, inv: &Inventory) {
@@ -227,6 +301,8 @@ impl Bridge {
         if let Some(request) = self.approved.take() {
             self.in_flight = Some((network_id, request));
             self.result(request, "submitted");
+        } else if let Some(job) = &mut self.plan {
+            job.submitted(network_id);
         }
     }
 }
@@ -282,11 +358,51 @@ impl Snapshot {
     }
 }
 
-fn read_request(directory: &Path, session: Uuid, handled: &HashSet<Uuid>) -> Option<MoveRequest> {
+fn result_path(directory: &Path, request: Uuid) -> PathBuf {
+    directory.join(format!("inventory-result-{request}.json"))
+}
+
+fn read_request(directory: &Path, session: Uuid, handled: &HashSet<Uuid>) -> Option<Incoming> {
+    read_move(directory, session, handled)
+        .map(Incoming::Move)
+        .or_else(|| read_plan(directory, session, handled).map(Incoming::Plan))
+}
+
+/// The first plan without an answer. One that cannot be read, or made for
+/// another session, is refused here: it would be read again every time.
+fn read_plan(directory: &Path, session: Uuid, handled: &HashSet<Uuid>) -> Option<plan::Request> {
+    std::fs::read_dir(directory).ok()?.filter_map(Result::ok).find_map(|entry| {
+        let filename = entry.file_name();
+        let id = Uuid::parse_str(filename.to_str()?.strip_prefix("inventory-plan-")?.strip_suffix(".json")?).ok()?;
+        let answer = result_path(directory, id);
+        if handled.contains(&id) || !entry.file_type().ok()?.is_file() || answer.is_file() {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        std::fs::File::open(entry.path())
+            .ok()?
+            .take(plan::MAX_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        let request = (bytes.len() as u64 <= plan::MAX_BYTES)
+            .then(|| serde_json::from_slice::<plan::Request>(&bytes).ok())
+            .flatten()
+            .filter(|request| request.version == 1 && request.request_id == id && request.bridge_session == session);
+        if request.is_none()
+            && let Ok(bytes) = serde_json::to_vec(&plan::Report::refused(id, plan::Status::Rejected))
+            && let Err(error) = crate::atomic_file::publish(&answer, &bytes)
+        {
+            log::warn!("Could not refuse an inventory bridge plan: {}", error.kind());
+        }
+        request
+    })
+}
+
+fn read_move(directory: &Path, session: Uuid, handled: &HashSet<Uuid>) -> Option<MoveRequest> {
     std::fs::read_dir(directory).ok()?.filter_map(Result::ok).find_map(|entry| {
         let filename = entry.file_name();
         let id = Uuid::parse_str(filename.to_str()?.strip_prefix("inventory-move-")?.strip_suffix(".json")?).ok()?;
-        if handled.contains(&id) || !entry.file_type().ok()?.is_file() || directory.join(format!("inventory-result-{id}.json")).is_file() {
+        if handled.contains(&id) || !entry.file_type().ok()?.is_file() || result_path(directory, id).is_file() {
             return None;
         }
         let mut bytes = Vec::new();
@@ -335,6 +451,16 @@ fn valid_move(inv: &Inventory, request: MoveRequest, worn: &HashSet<Uuid>) -> bo
 
 impl App {
     pub(super) fn inventory_bridge_ui(&mut self, ctx: &egui::Context, p: &Palette) {
+        if let Some(request) = self.inventory_bridge.plan_request.take() {
+            let worn = ui::appearance::items::worn_items(&self.world);
+            let id = request.request_id;
+            self.inventory_bridge.plan_review = plan::Review::new(&self.world.inventory, request, &worn);
+            if self.inventory_bridge.plan_review.is_none() {
+                self.inventory_bridge
+                    .plan_result(&plan::Report::refused(id, plan::Status::Rejected));
+            }
+        }
+        self.inventory_plan_ui(ctx, p);
         let Some(request) = self.inventory_bridge.review else { return };
         let inv = &self.world.inventory;
         let worn = ui::appearance::items::worn_items(&self.world);

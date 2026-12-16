@@ -3162,6 +3162,45 @@ inventory-bridge-review-title = Valider le déplacement dans l’inventaire
 inventory-bridge-review-item = Élément : { $item }
 inventory-bridge-review-source = Depuis : { $folder }
 inventory-bridge-review-destination = Vers : { $folder }
+inventory-plan-title = Valider le tri de l’inventaire
+inventory-plan-progress-title = Tri de l’inventaire
+inventory-plan-help = Une application de cet ordinateur demande à trier votre inventaire. Vérifiez les déplacements avant de les appliquer.
+inventory-plan-moves = { $count ->
+    [one] 1 élément à déplacer
+   *[other] { $count } éléments à déplacer
+    }
+inventory-plan-folders = { $count ->
+    [one] Jusqu’à 1 nouveau dossier
+   *[other] Jusqu’à { $count } nouveaux dossiers
+    }
+inventory-plan-no-copy = { $count ->
+    [one] Déplacer aussi 1 élément non copiable
+   *[other] Déplacer aussi { $count } éléments non copiables
+    }
+inventory-plan-undo = Annuler, dans l’inventaire, ramène les éléments déplacés, par groupes de 250 au plus.
+inventory-plan-skipped = { $count ->
+    [one] 1 élément reste à sa place :
+   *[other] { $count } éléments restent à leur place :
+    }
+inventory-plan-skipped-worn = Portés :
+inventory-plan-skipped-protected = Liens, éléments ou dossiers protégés :
+inventory-plan-skipped-changed = Modifiés depuis la préparation du tri :
+inventory-plan-skipped-no-copy = Non copiables :
+inventory-plan-sending = Déplacement des éléments : { $sent } sur { $total }
+inventory-plan-checking = Vérification des nouveaux emplacements auprès du serveur…
+inventory-plan-completed = { $count ->
+    [one] Terminé : 1 élément déplacé.
+   *[other] Terminé : { $count } éléments déplacés.
+    }
+inventory-plan-stopped = { $count ->
+    [one] Arrêté : 1 élément déplacé.
+   *[other] Arrêté : { $count } éléments déplacés.
+    }
+inventory-plan-failed = { $count ->
+    [one] Une modification a été refusée. 1 élément a été déplacé avant.
+   *[other] Une modification a été refusée. { $count } éléments ont été déplacés avant.
+    }
+inventory-plan-unverified = Le serveur confirme { $verified } déplacements sur { $sent }. Vérifiez les autres éléments dans votre inventaire.
 ui-options-camera-moving-your-avatar-returns-the-camera-behind-it-after = Bouger l'avatar ramène la caméra derrière lui après l'avoir déplacée
 ui-parcel-icons-pushing-allowed-other-people-s-scripts-can-push-you = Bousculades autorisées : les scripts des autres peuvent vous pousser.
 ui-parcel-icons-pushing-restricted-only-the-landowner-can-push-others = Bousculades interdites : personne ne peut pousser les autres, sauf le propriétaire du terrain.

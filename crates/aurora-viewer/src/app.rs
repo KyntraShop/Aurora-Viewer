@@ -4595,8 +4595,15 @@ impl App {
                 return;
             }
             let confirmed = result.as_ref().is_ok_and(|reply| !reply.moves_queued);
+            let plan = self
+                .inventory_bridge
+                .plan_owns(request)
+                .then(|| result.as_ref().ok().map(|reply| reply.created.clone()));
             self.inventory_result(request, result);
             self.inventory_bridge.finish(request, confirmed, &self.world.inventory);
+            if let Some(created) = plan {
+                self.inventory_bridge.finish_plan(created.as_ref());
+            }
             return;
         }
         if let NetEvent::BakeUploaded { request, result } = &ev {
@@ -11890,6 +11897,7 @@ impl App {
         self.world.poll_inventory_cache();
         if self.in_world() && !self.world.rlva.enabled() {
             self.inventory_bridge.poll(&self.world.inventory);
+            self.step_inventory_plan();
         } else {
             self.inventory_bridge.end_session();
         }

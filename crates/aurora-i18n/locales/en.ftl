@@ -3159,6 +3159,45 @@ inventory-bridge-review-title = Review inventory move
 inventory-bridge-review-item = Item: { $item }
 inventory-bridge-review-source = From: { $folder }
 inventory-bridge-review-destination = To: { $folder }
+inventory-plan-title = Review inventory sorting
+inventory-plan-progress-title = Inventory sorting
+inventory-plan-help = A companion application on this computer asks to sort your inventory. Check the moves before you apply them.
+inventory-plan-moves = { $count ->
+    [one] 1 item to move
+   *[other] { $count } items to move
+    }
+inventory-plan-folders = { $count ->
+    [one] Up to 1 new folder
+   *[other] Up to { $count } new folders
+    }
+inventory-plan-no-copy = { $count ->
+    [one] Also move 1 no-copy item
+   *[other] Also move { $count } no-copy items
+    }
+inventory-plan-undo = Undo in the inventory takes the moves back, in groups of up to 250 items.
+inventory-plan-skipped = { $count ->
+    [one] 1 item stays where it is:
+   *[other] { $count } items stay where they are:
+    }
+inventory-plan-skipped-worn = Worn:
+inventory-plan-skipped-protected = Links, protected items or folders:
+inventory-plan-skipped-changed = Changed since the plan was made:
+inventory-plan-skipped-no-copy = No-copy:
+inventory-plan-sending = Moving items: { $sent } of { $total }
+inventory-plan-checking = Checking the new locations with the server…
+inventory-plan-completed = { $count ->
+    [one] Done: 1 item moved.
+   *[other] Done: { $count } items moved.
+    }
+inventory-plan-stopped = { $count ->
+    [one] Stopped: 1 item moved.
+   *[other] Stopped: { $count } items moved.
+    }
+inventory-plan-failed = { $count ->
+    [one] A change was refused. 1 item moved before that.
+   *[other] A change was refused. { $count } items moved before that.
+    }
+inventory-plan-unverified = The server confirms { $verified } of { $sent } moves. Check the other items in your inventory.
 ui-options-camera-moving-your-avatar-returns-the-camera-behind-it-after = Moving your avatar returns the camera behind it after moving the camera
 ui-parcel-icons-pushing-allowed-other-people-s-scripts-can-push-you = Pushing allowed: other people's scripts can push you.
 ui-parcel-icons-pushing-restricted-only-the-landowner-can-push-others = Pushing restricted: only the landowner can push others.

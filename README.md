@@ -1314,7 +1314,7 @@ exe before publishing; the local build also writes it to `version.txt`.
 | Argument | Effect |
 |---|---|
 | `--title <text>` | Names the window "Aurora Viewer <version> - <text> (Dev)" and its log file |
-| `--inventory-bridge <directory>` | Share inventory metadata with a local companion and review its item move requests |
+| `--inventory-bridge <directory>` | Share inventory metadata with a local companion and review its item moves and sorting plans |
 | `--fps-limit <fps>` | Caps this instance at 1–500 fps without changing saved preferences |
 | `--vr-mode=first-person\|avatar\|flycam` | Starting camera mode when used with `--vr` |
 | `--vr` | Enters VR once the world shows, with a headset connected (Windows and Linux) |
@@ -1334,7 +1334,12 @@ exe before publishing; the local build also writes it to `version.txt`.
   with personal folder and item metadata. A local companion can place a move
   request in that directory. Aurora displays the item and both folders and
   asks before sending the move. Only copyable, unworn owned items in ordinary
-  folders are eligible. The bridge pauses while RLVa is enabled.
+  folders are eligible. A companion can also send a sorting plan of up to
+  10,000 moves and 500 new folders. Aurora lists the moves and asks once, then
+  shows the progress with a Stop button. No-copy items stay in place unless
+  you tick them in the review. Worn items, links, outfits, the Trash and other
+  protected folders never move. Undo in the inventory takes the moves back in
+  groups of up to 250. The bridge pauses while RLVa is enabled.
 - `--fps-limit`: applies an extra limit to this process, including captures
   and online sessions; a lower user preference remains effective.
 - `--vr`: what the VR button's "Restart in VR" passes when the headset was

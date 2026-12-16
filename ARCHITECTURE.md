@@ -4,7 +4,11 @@
 inventory tree. The save worker serializes and atomically publishes snapshots
 and reads session-bound companion requests. The viewer confirms each move in
 a modal, submits it through the normal inventory edit path, and publishes the
-result after the inventory response is applied.
+result after the inventory response is applied. `app/inventory_bridge/plan.rs`
+handles a whole sorting plan: one review of its new folders and moves, batches
+of 250 moves that are each a step of the inventory's history, a Stop button,
+and a final read of the destination folders, since Second Life does not answer
+a move. Every item is judged again when its batch leaves.
 
 `ui/toolbar/native_context.rs` scopes native toolbar widgets while their context
 menus render. The shared menu popup appends one final Customize interface entry
