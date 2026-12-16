@@ -1,5 +1,11 @@
 # Aurora Viewer architecture
 
+`app/inventory_bridge.rs` publishes opt-in metadata from the personal
+inventory tree. The save worker serializes and atomically publishes snapshots
+and reads session-bound companion requests. The viewer confirms each move in
+a modal, submits it through the normal inventory edit path, and publishes the
+result after the inventory response is applied.
+
 `ui/toolbar/native_context.rs` scopes native toolbar widgets while their context
 menus render. The shared menu popup appends one final Customize interface entry
 inside that scope; ordinary world/window menus do not acquire it. A queued target

@@ -1314,6 +1314,7 @@ exe before publishing; the local build also writes it to `version.txt`.
 | Argument | Effect |
 |---|---|
 | `--title <text>` | Names the window "Aurora Viewer <version> - <text> (Dev)" and its log file |
+| `--inventory-bridge <directory>` | Share inventory metadata with a local companion and review its item move requests |
 | `--fps-limit <fps>` | Caps this instance at 1–500 fps without changing saved preferences |
 | `--vr-mode=first-person\|avatar\|flycam` | Starting camera mode when used with `--vr` |
 | `--vr` | Enters VR once the world shows, with a headset connected (Windows and Linux) |
@@ -1328,6 +1329,12 @@ exe before publishing; the local build also writes it to `version.txt`.
 
 - `--title`: the build profile ends the title (Dev, Release, Debug); the log
   file is `aurora-<text>.log` (`aurora-demo-<text>.log` in demo mode).
+- `--inventory-bridge`: use an existing private local directory dedicated to
+  one viewer instance. While signed in, Aurora writes `inventory-snapshot.json`
+  with personal folder and item metadata. A local companion can place a move
+  request in that directory. Aurora displays the item and both folders and
+  asks before sending the move. Only copyable, unworn owned items in ordinary
+  folders are eligible. The bridge pauses while RLVa is enabled.
 - `--fps-limit`: applies an extra limit to this process, including captures
   and online sessions; a lower user preference remains effective.
 - `--vr`: what the VR button's "Restart in VR" passes when the headset was

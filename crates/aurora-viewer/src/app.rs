@@ -287,6 +287,7 @@ mod inspect;
 mod interest_list;
 mod interface_notice;
 mod inventory;
+mod inventory_bridge;
 mod inventory_drag;
 mod inventory_hover;
 mod inventory_thumbnail;
@@ -1467,6 +1468,7 @@ pub struct App {
     env_beacons_saved: Option<[bool; 2]>,
     demo: bool,
     inventory_ui: ui::inventory::InventoryUi,
+    inventory_bridge: inventory_bridge::Bridge,
     /// Independent browsing and selection state for the dual-panel inventory.
     dual_inventory_ui: ui::inventory::InventoryUi,
     /// Pane whose inventory mutation currently owns local completion feedback.
@@ -2703,6 +2705,7 @@ impl App {
             env_beacons_saved: None,
             demo: false,
             inventory_ui: Default::default(),
+            inventory_bridge: inventory_bridge::Bridge::new(crate::cli::get().inventory_bridge.as_deref()),
             dual_inventory_ui: ui::inventory::InventoryUi::dual_pane(),
             inventory_mutation_editor: None,
             texture_library: Default::default(),
@@ -4591,7 +4594,9 @@ impl App {
                 self.ao_inventory_result(result);
                 return;
             }
+            let confirmed = result.as_ref().is_ok_and(|reply| !reply.moves_queued);
             self.inventory_result(request, result);
+            self.inventory_bridge.finish(request, confirmed, &self.world.inventory);
             return;
         }
         if let NetEvent::BakeUploaded { request, result } = &ev {
@@ -7960,6 +7965,7 @@ impl App {
         // now, on the disk before the process ends
         self.keep_login_favorites(true);
         self.login_form.favorites.flush();
+        self.inventory_bridge.end_session();
         self.world.save_inventory_cache();
         if let Some(path) = self.name_cache_path() {
             self.world.social.avatar_names.save(&path);
@@ -11882,6 +11888,11 @@ impl App {
             }
         }
         self.world.poll_inventory_cache();
+        if self.in_world() && !self.world.rlva.enabled() {
+            self.inventory_bridge.poll(&self.world.inventory);
+        } else {
+            self.inventory_bridge.end_session();
+        }
         let receipts = std::mem::take(&mut self.world.received_items.receipts);
         let deliveries = self.inventory_ui.update_received(&mut self.world.inventory, receipts);
         // the demo's seeded inboxes are not news unless its scenario asks
@@ -19549,6 +19560,9 @@ impl App {
                 self.net.runtime(),
             );
         self.dlss_update_ui(&ctx, &p);
+        if matches!(self.screen, Screen::World) && self.windows_drawn() && !self.exit_prompt.open {
+            self.inventory_bridge_ui(&ctx, &p);
+        }
         // mouselook begun or ended: the windows go or come back, and the
         // fields let the keyboard go (#2897)
         let mouselook = matches!(self.screen, Screen::World) && self.camera.mouselook();

@@ -29,6 +29,8 @@ pub struct Cli {
     pub language: Option<String>,
     /// Additional cap for this process only, including captures and online tests.
     pub fps_limit: Option<u32>,
+    /// Opt in to writing inventory metadata to this local directory.
+    pub inventory_bridge: Option<std::path::PathBuf>,
     /// `--vr`: enter VR once the world shows (the restart that the VR
     /// button offers when the headset came after startup passes it).
     pub vr: bool,
@@ -103,6 +105,7 @@ pub fn get() -> &'static Cli {
                 .collect::<Vec<_>>()
                 .join(", ");
             println!("{}", aurora_i18n::tr!("cli-help", languages = languages));
+            println!("{}", aurora_i18n::tr!("inventory-bridge-help"));
             std::process::exit(0);
         }
         if cli.version {
@@ -147,6 +150,12 @@ fn parse(args: impl Iterator<Item = String>) -> Cli {
             cli.fps_limit = parse_fps_limit(v);
         } else if a == "--fps-limit" {
             cli.fps_limit = args.next().as_deref().and_then(parse_fps_limit);
+        } else if let Some(value) = a.strip_prefix("--inventory-bridge=") {
+            cli.inventory_bridge = (!value.is_empty()).then(|| value.into());
+        } else if a == "--inventory-bridge" {
+            if args.peek().is_some_and(|value| !value.starts_with('-')) {
+                cli.inventory_bridge = args.next().map(Into::into);
+            }
         } else if let Some(v) = a.strip_prefix("--grid=") {
             cli.grid = parse_grid(v);
         } else if a == "--grid" {

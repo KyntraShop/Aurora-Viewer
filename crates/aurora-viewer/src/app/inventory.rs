@@ -449,6 +449,7 @@ impl App {
         if delete {
             self.world.rlva.deletes.insert(request);
         }
+        self.inventory_bridge.submitted(request);
         self.send(NetCommand::EditInventory { request, change });
         self.world.rlva.deletes.remove(&request);
     }
